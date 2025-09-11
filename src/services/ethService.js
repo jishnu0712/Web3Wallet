@@ -29,14 +29,17 @@ export async function checkBalance(address) {
 // Deposit listener (checks each new block)
 export function startDepositListener() {
   provider.on("block", async (blockNumber) => {
-    const block = await provider.getBlockWithTransactions(blockNumber);
+    const block = await provider.getBlock(blockNumber, true);
     if (!block?.transactions) return;
 
     // pull latest wallets each block
     const res = await db.query(`SELECT user_id, address FROM user_wallets`);
     const wallets = res.rows;
 
-    for (let tx of block.transactions) {
+    console.log(block.prefetchedTransactions, 'block.transactions');
+    console.log(wallets, 'wallets');
+
+    for (let tx of block.prefetchedTransactions) {
       for (let { user_id, address } of wallets) {
         if (tx.to && tx.to.toLowerCase() === address.toLowerCase()) {
           console.log(

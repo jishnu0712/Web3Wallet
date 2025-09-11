@@ -13,5 +13,5 @@ app.use("/api/payments", paymentRoutes);
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
-  startDepositListener(); // ✅ no need to preload wallets
+  startDepositListener();
 });

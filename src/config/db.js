@@ -15,6 +15,14 @@
 //     updated_at TIMESTAMP DEFAULT NOW()
 // );
 
+// CREATE TABLE user_wallets (
+//     id SERIAL PRIMARY KEY,
+//     user_id VARCHAR(255) NOT NULL UNIQUE,
+//     address VARCHAR(255) NOT NULL UNIQUE,
+//     private_key TEXT NOT NULL,
+//     created_at TIMESTAMP DEFAULT NOW()
+// );
+
 
 
 import pg from "pg";

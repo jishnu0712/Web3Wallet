@@ -1,5 +1,5 @@
 import express from "express";
-import { ethers } from "ethers"; // ✅ FIXED import
+import { ethers } from "ethers";
 import { createUserWallet } from "../services/walletService.js";
 import { sendEth, checkBalance } from "../services/ethService.js";
 
@@ -16,7 +16,7 @@ router.post("/wallet/:userId", async (req, res) => {
 router.get("/balance/:address", async (req, res) => {
   const { address } = req.params;
   const balance = await checkBalance(address);
-  res.json({ address, balance });
+  res.json({ address, balance })
 });
 
 // Withdraw
