@@ -1,15 +1,20 @@
 import { Wallet } from "ethers";
-import { Pool } from "pg";
 import db from "../config/db.js";
 
 export async function createUserWallet(userId) {
-  const wallet = Wallet.createRandom() 
+  const wallet = Wallet.createRandom();
 
-  // store encrypted private key in DB (simple: plain text for POC)
   await db.query(
-    "INSERT INTO users (id, address, private_key) VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING",
+    `INSERT INTO user_wallets (user_id, address, private_key)
+     VALUES ($1, $2, $3)
+     ON CONFLICT (user_id) DO NOTHING`,
     [userId, wallet.address, wallet.privateKey]
   );
 
   return { address: wallet.address };
+}
+
+export async function getAllUserWallets() {
+  const res = await db.query(`SELECT user_id, address FROM user_wallets`);
+  return res.rows;
 }

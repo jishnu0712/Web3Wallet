@@ -1,4 +1,5 @@
 import { ethers } from "ethers";
+import db from "../config/db.js";
 
 const provider = new ethers.JsonRpcProvider(process.env.INFURA_API_URL);
 const masterWallet = new ethers.Wallet(process.env.MASTER_PRIVATE_KEY, provider);
@@ -18,35 +19,35 @@ export async function sendEth(to, amountEth) {
   }
 }
 
-
-// Check balance of any address
+// Check balance
 export async function checkBalance(address) {
-  try {
-    // throws if invalid
-    const checksummed = ethers.getAddress(address);
-    const balance = await provider.getBalance(checksummed);
-    return ethers.formatEther(balance);
-  } catch (err) {
-    throw new Error(`Invalid address: ${address}`);
-  }
+  const checksummed = ethers.getAddress(address);
+  const balance = await provider.getBalance(checksummed);
+  return ethers.formatEther(balance);
 }
 
-export function startDepositListener(userWallets) {
+// Deposit listener (checks each new block)
+export function startDepositListener() {
   provider.on("block", async (blockNumber) => {
     const block = await provider.getBlockWithTransactions(blockNumber);
+    if (!block?.transactions) return;
+
+    // pull latest wallets each block
+    const res = await db.query(`SELECT user_id, address FROM user_wallets`);
+    const wallets = res.rows;
 
     for (let tx of block.transactions) {
-      // check if tx.to matches any deposit wallet
-      for (let { userId, address } of userWallets) {
+      for (let { user_id, address } of wallets) {
         if (tx.to && tx.to.toLowerCase() === address.toLowerCase()) {
           console.log(
-            `💰 Deposit detected for ${userId}: ${ethers.formatEther(tx.value)} ETH (tx: ${tx.hash})`
+            `💰 Deposit detected for ${user_id}: ${ethers.formatEther(tx.value)} ETH (tx: ${tx.hash})`
           );
 
-          // 👉 credit the user in your DB
           await db.query(
-            "INSERT INTO deposits(user_id, tx_hash, amount, address) VALUES($1, $2, $3, $4)",
-            [userId, tx.hash, ethers.formatEther(tx.value), address.toLowerCase()]
+            `INSERT INTO deposits(user_id, tx_hash, amount, address)
+             VALUES($1, $2, $3, $4)
+             ON CONFLICT (tx_hash) DO NOTHING`,
+            [user_id, tx.hash, ethers.formatEther(tx.value), address.toLowerCase()]
           );
         }
       }
